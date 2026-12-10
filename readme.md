@@ -38,3 +38,21 @@ cd "X:\all in one\All_Projects\teen-patti-club\frontend"
 npm.cmd run dev
 ```
 Open `http://localhost:5173` in your browser. (Vite proxies `/api` and `/ws` to `http://localhost:8080` automatically.)
+
+---
+
+## Deploying to Render (Backend) + Vercel (Frontend)
+
+### Step 1: Deploy Backend on Render
+1. Push this repository to GitHub.
+2. In [Render](https://dashboard.render.com/), click **New + -> Blueprint** (or **New Web Service** with Docker).
+3. Select your GitHub repository — Render will detect [render.yaml](render.yaml) and [backend/Dockerfile](backend/Dockerfile).
+4. Once deployed, copy your Render backend URL (e.g., `https://three-patti-club-backend.onrender.com`).
+
+### Step 2: Deploy Frontend on Vercel
+1. In [Vercel](https://vercel.com/new), import the same GitHub repository.
+2. Set **Root Directory** to `frontend`.
+3. Add Environment Variable:
+   - `VITE_API_BASE_URL` = `https://three-patti-club-backend.onrender.com` *(your Render URL, no trailing slash)*
+4. Click **Deploy** (SPA routing is handled automatically by [frontend/vercel.json](frontend/vercel.json)).
+5. *(Recommended)* In Render -> Environment Variables, update `CORS_ALLOWED_ORIGINS` to your exact Vercel URL (e.g., `https://your-app.vercel.app`).

@@ -18,6 +18,7 @@ import {
 import { Modal, RulesModal } from '../components/Modals';
 import { PlayingCard } from '../components/PlayingCard';
 import { useGameStore } from '../store/useGameStore';
+import { API_BASE_URL } from '../config';
 import type { RoomCredentials } from '../types/game';
 
 const AVATARS = ['♠', '👑', '💎', '🔥', '🦁', '🌙', '⚡', '🎯'];
@@ -74,7 +75,7 @@ export function LandingPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const res = await fetch('/api/rooms', {
+      const res = await fetch(`${API_BASE_URL}/api/rooms`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -108,7 +109,7 @@ export function LandingPage() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      const res = await fetch('/api/rooms/join', {
+      const res = await fetch(`${API_BASE_URL}/api/rooms/join`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

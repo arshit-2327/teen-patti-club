@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { RoomConfig, RoomCredentials, RoomStateView } from '../types/game';
+import { getWebSocketBaseUrl } from '../config';
 import { soundEngine } from '../utils/sound';
 
 export interface ToastItem {
@@ -78,8 +79,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
     set({ credentials: creds, connectionStatus: 'connecting', kickedReason: null });
 
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${proto}//${window.location.host}/ws?roomCode=${encodeURIComponent(creds.roomCode)}&playerId=${encodeURIComponent(creds.playerId)}&sessionToken=${encodeURIComponent(creds.sessionToken)}`;
+    const wsBase = getWebSocketBaseUrl();
+    const url = `${wsBase}/ws?roomCode=${encodeURIComponent(creds.roomCode)}&playerId=${encodeURIComponent(creds.playerId)}&sessionToken=${encodeURIComponent(creds.sessionToken)}`;
     const socket = new WebSocket(url);
 
     socket.onopen = () => {
