@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3 Patti Club — Friendly Multiplayer &amp; Virtual Tokens</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- LOBBY VIEW -->
+      <main id="lobby-view" class="lobby-container">
+        <header class="brand-header">
+          <div class="brand-chip" aria-hidden="true">♠ ♥ ♦ ♣</div>
+          <h1>3 Patti Club</h1>
+          <p class="subtitle">
+            Play friendly Teen Patti online with virtual tokens — no physical chips needed.
+          </p>
+        </header>
+
+        <div class="lobby-grid">
+          <section class="panel" aria-labelledby="create-heading">
+            <h2 id="create-heading">Create a Friendly Table</h2>
+            <form id="create-form" class="stack-form">
+              <label>
+                <span>Your Name</span>
+                <input id="create-player-name" type="text" maxlength="20" placeholder="e.g. Aarav" required />
+              </label>
+              <label>
+                <span>Table Name</span>
+                <input id="create-room-name" type="text" maxlength="30" value="Diwali Night Table" required />
+              </label>
+              <div class="form-row">
+                <label>
+                  <span>Starting Tokens</span>
+                  <input id="create-tokens" type="number" min="100" max="100000" step="100" value="1000" required />
+                </label>
+                <label>
+                  <span>Boot Amount</span>
+                  <input id="create-boot" type="number" min="5" max="1000" step="5" value="10" required />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  <span>Max Chaal</span>
+                  <input id="create-max-chaal" type="number" min="40" max="50000" step="20" value="1280" required />
+                </label>
+                <label class="checkbox-label">
+                  <input id="create-self-topup" type="checkbox" checked />
+                  <span>Allow players to top up tokens</span>
+                </label>
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg">Create Table &amp; Get Code</button>
+            </form>
+          </section>
+
+          <section class="panel" aria-labelledby="join-heading">
+            <h2 id="join-heading">Join a Friend's Table</h2>
+            <form id="join-form" class="stack-form">
+              <label>
+                <span>Your Name</span>
+                <input id="join-player-name" type="text" maxlength="20" placeholder="e.g. Diya" required />
+              </label>
+              <label>
+                <span>6-Character Room Code</span>
+                <input
+                  id="join-room-code"
+                  type="text"
+                  maxlength="6"
+                  placeholder="e.g. A7K9P2"
+                  autocomplete="off"
+                  required
+                />
+              </label>
+              <button type="submit" class="btn btn-accent btn-lg">Join Table</button>
+            </form>
+
+            <div class="info-box">
+              <h3>How Virtual Tokens Work</h3>
+              <ul>
+                <li>Every player starts with the table's friendly token stack.</li>
+                <li>Running low? Open <strong>Token Bank</strong> anytime to top up or let the Host grant tokens.</li>
+                <li>Check <strong>Ledger &amp; Settlement</strong> at the end to see net profit/loss per player.</li>
+              </ul>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- TABLE VIEW -->
+      <section id="table-view" class="table-layout hidden" aria-label="Game Table">
+        <header class="top-bar">
+          <div class="room-meta">
+            <strong id="table-room-name">Friendly 3 Patti</strong>
+            <span class="code-pill">Code: <code id="table-room-code">------</code></span>
+            <button id="copy-invite-btn" type="button" class="btn btn-sm btn-ghost">Copy Invite Link</button>
+            <span id="round-badge" class="round-pill">Round #0</span>
+          </div>
+          <div class="top-actions">
+            <button id="open-bank-btn" type="button" class="btn btn-sm btn-gold">Token Bank</button>
+            <button id="open-ledger-btn" type="button" class="btn btn-sm btn-ghost">Ledger &amp; Settlement</button>
+            <button id="open-rules-btn" type="button" class="btn btn-sm btn-ghost">Rules</button>
+            <button id="leave-room-btn" type="button" class="btn btn-sm btn-danger-outline">Leave</button>
+          </div>
+        </header>
+
+        <div class="felt-stage">
+          <div class="felt-table">
+            <div class="table-center">
+              <div class="pot-display">
+                <span class="pot-label">TOTAL POT</span>
+                <span id="pot-amount" class="pot-value">0</span>
+                <span class="pot-sub">Blind Stake: <strong id="stake-amount">10</strong> tokens</span>
+              </div>
+              <p id="action-ticker" class="action-ticker">Waiting for players...</p>
+
+              <div id="host-controls" class="host-controls">
+                <button id="deal-btn" type="button" class="btn btn-primary">Deal Hand</button>
+                <button id="add-bot-btn" type="button" class="btn btn-ghost">+ Add Practice Bot</button>
+              </div>
+            </div>
+
+            <div id="seats-grid" class="seats-grid" aria-live="polite"></div>
+          </div>
+        </div>
+
+        <footer class="action-dock">
+          <div class="my-wallet">
+            <span class="wallet-label">Your Tokens</span>
+            <strong id="my-tokens" class="wallet-balance">0</strong>
+          </div>
+
+          <div id="game-actions" class="game-actions">
+            <button id="btn-see" type="button" class="btn btn-gold" disabled>See Cards</button>
+            <button id="btn-pack" type="button" class="btn btn-danger-outline" disabled>Pack</button>
+            <button id="btn-bet" type="button" class="btn btn-primary" disabled>Blind (10)</button>
+            <button id="btn-raise" type="button" class="btn btn-accent" disabled>Raise 2x (20)</button>
+            <button id="btn-sideshow" type="button" class="btn btn-ghost" disabled>Side Show</button>
+            <button id="btn-show" type="button" class="btn btn-gold" disabled>Show</button>
+          </div>
+        </footer>
+      </section>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- TOKEN BANK DIALOG -->
+    <dialog id="bank-dialog" aria-labelledby="bank-title">
+      <div class="dialog-header">
+        <h1 id="bank-title">Virtual Token Bank</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="icon-close" aria-label="Close">✕</button>
+        </form>
+      </div>
+      <div class="dialog-body">
+        <p class="muted">
+          Add friendly tokens without real-money friction. Every top-up is recorded in the table ledger.
+        </p>
+        <div id="self-topup-box" class="bank-section">
+          <h2>Quick Self Top-Up</h2>
+          <div class="chip-presets">
+            <button type="button" class="btn btn-gold quick-topup" data-amount="500">+500 Tokens</button>
+            <button type="button" class="btn btn-gold quick-topup" data-amount="1000">+1,000 Tokens</button>
+            <button type="button" class="btn btn-gold quick-topup" data-amount="2500">+2,500 Tokens</button>
+          </div>
+        </div>
+        <div id="host-grant-box" class="bank-section hidden">
+          <h2>Host: Grant Tokens to Player</h2>
+          <form id="grant-form" class="inline-form">
+            <select id="grant-player-select" aria-label="Select player"></select>
+            <input id="grant-amount" type="number" min="50" max="100000" step="50" value="1000" required />
+            <button type="submit" class="btn btn-primary">Grant</button>
+          </form>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- LEDGER & SETTLEMENT DIALOG -->
+    <dialog id="ledger-dialog" aria-labelledby="ledger-title">
+      <div class="dialog-header">
+        <h1 id="ledger-title">Token Ledger &amp; Friendly Settlement</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="icon-close" aria-label="Close">✕</button>
+        </form>
+      </div>
+      <div class="dialog-body">
+        <h2>Player Net Standings</h2>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Player</th>
+                <th>Buy-In</th>
+                <th>Current</th>
+                <th>Net</th>
+              </tr>
+            </thead>
+            <tbody id="settlement-tbody"></tbody>
+          </table>
+        </div>
+        <h2 class="mt-lg">Recent Token Activity</h2>
+        <ul id="ledger-list" class="ledger-list"></ul>
+      </div>
+    </dialog>
+
+    <!-- RULES DIALOG -->
+    <dialog id="rules-dialog" aria-labelledby="rules-title" closedby="any">
+      <div class="dialog-header">
+        <h1 id="rules-title">3 Patti (Teen Patti) Rules</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="icon-close" aria-label="Close">✕</button>
+        </form>
+      </div>
+      <div class="dialog-body rules-body">
+        <h2>Hand Rankings (Highest to Lowest)</h2>
+        <ol>
+          <li><strong>Trail / Trio:</strong> Three cards of the same rank (<code>A-A-A</code> highest).</li>
+          <li><strong>Pure Sequence:</strong> Three consecutive cards of the same suit (<code>A-K-Q</code> &gt; <code>A-2-3</code>).</li>
+          <li><strong>Sequence:</strong> Three consecutive cards of mixed suits.</li>
+          <li><strong>Color (Flush):</strong> Three cards of the same suit.</li>
+          <li><strong>Pair:</strong> Two cards of the same rank.</li>
+          <li><strong>High Card:</strong> Highest card wins if nobody makes a pair or better.</li>
+        </ol>
+        <h2>Betting Basics</h2>
+        <ul>
+          <li><strong>Blind:</strong> Bet without looking at your cards (1x current stake, or 2x to raise).</li>
+          <li><strong>Seen (Chaal):</strong> After tapping <em>See Cards</em>, you bet 2x current stake (or 4x to raise).</li>
+          <li><strong>Side Show:</strong> When 3+ players are active and both you &amp; the previous player are Seen, compare privately; the lower hand packs.</li>
+          <li><strong>Show:</strong> When 2 players remain, pay the current bet to reveal both hands and award the pot.</li>
+        </ul>
+      </div>
+    </dialog>
+
+    <!-- SIDE SHOW RESPONSE DIALOG -->
+    <dialog id="sideshow-dialog" aria-labelledby="sideshow-title" closedby="none">
+      <div class="dialog-header">
+        <h1 id="sideshow-title">Side Show Request</h1>
+      </div>
+      <div class="dialog-body">
+        <p id="sideshow-message">A player is requesting a Side Show with you.</p>
+        <div class="dialog-actions">
+          <button id="sideshow-decline-btn" type="button" class="btn btn-danger-outline">Decline</button>
+          <button id="sideshow-accept-btn" type="button" class="btn btn-primary" autofocus>Accept &amp; Compare</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

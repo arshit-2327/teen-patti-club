@@ -1,0 +1,18 @@
+{
+  "name": "teen-patti-club",
+  "version": "1.0.0",
+  "description": "Friendly multiplayer Teen Patti web app with virtual tokens",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "keywords": ["teen-patti", "multiplayer", "tokens", "card-game"],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "express": "^5.3.0",
+    "ws": "^8.23.2"
+  }
+}
