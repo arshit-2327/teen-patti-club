@@ -310,4 +310,30 @@ class TeenPattiEngineAndServiceTests {
         assertEquals(1, rm.expireAbandonedRooms(java.time.Duration.ZERO));
         assertTrue(rm.findRoom(host.roomCode()).isEmpty());
     }
+
+    @Test
+    void balancedDealProducesUniqueCardsAndMoreSequencesAndPairs() {
+        int rounds = 60;
+        int totalHands = rounds * 4;
+        int nonHighCardHands = 0;
+
+        for (int r = 0; r < rounds; r++) {
+            List<List<Card>> hands = Deck.dealBalancedHands(4);
+            assertEquals(4, hands.size());
+            long unique = hands.stream().flatMap(List::stream).distinct().count();
+            assertEquals(12, unique);
+
+            for (List<Card> hand : hands) {
+                HandEvaluation eval = HandEvaluator.evaluate(hand);
+                if (eval.category() >= 2) {
+                    nonHighCardHands++;
+                }
+            }
+        }
+
+        // Standard random 3-card dealing yields ~25.6% non-High-Card hands;
+        // balanced adaptive dealing should yield significantly more (> 45%).
+        assertTrue(nonHighCardHands > totalHands * 0.45,
+                "Expected >45% Pair/Color/Sequence/Trail hands, got " + nonHighCardHands + "/" + totalHands);
+    }
 }

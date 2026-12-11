@@ -54,9 +54,8 @@ public class GameService {
             room.setPendingSideShow(null);
             room.setWinners(new ArrayList<>());
 
-            List<Card> deck = Deck.createShuffledDeck();
             List<Player> players = room.getPlayers();
-            Map<String, List<Card>> dealtHands = new HashMap<>();
+            List<Player> dealtPlayers = new ArrayList<>();
 
             for (Player p : players) {
                 if (p.getTokens() >= boot) {
@@ -65,7 +64,7 @@ public class GameService {
                     p.setSeen(false);
                     p.setCurrentBet(0);
                     p.incrementGamesPlayed();
-                    dealtHands.put(p.getId(), new ArrayList<>(3));
+                    dealtPlayers.add(p);
                     walletService.deduct(room, p, boot, "BOOT", "Round #" + room.getRoundNumber() + " boot");
                 } else {
                     p.setInHand(false);
@@ -80,22 +79,9 @@ public class GameService {
             int nextDealer = getNextActiveIndex(room, room.getDealerIndex());
             room.setDealerIndex(nextDealer);
 
-            // Deal round-robin (1 card per player per pass, 3 passes) starting after the dealer
-            int deckIdx = 0;
-            for (int cardPass = 0; cardPass < 3; cardPass++) {
-                for (int offset = 1; offset <= players.size(); offset++) {
-                    Player p = players.get((nextDealer + offset) % players.size());
-                    List<Card> hand = dealtHands.get(p.getId());
-                    if (hand != null) {
-                        hand.add(deck.get(deckIdx++));
-                    }
-                }
-            }
-            for (Player p : players) {
-                List<Card> hand = dealtHands.get(p.getId());
-                if (hand != null) {
-                    p.setCards(List.copyOf(hand));
-                }
+            List<List<Card>> balancedHands = Deck.dealBalancedHands(dealtPlayers.size());
+            for (int i = 0; i < dealtPlayers.size(); i++) {
+                dealtPlayers.get(i).setCards(balancedHands.get(i));
             }
 
             int firstTurn = getNextActiveIndex(room, nextDealer);
