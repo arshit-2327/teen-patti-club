@@ -14,10 +14,10 @@ public class RoomConfig {
     private int turnTimeoutSeconds = 35;
 
     public int getMinPlayers() { return minPlayers; }
-    public void setMinPlayers(int minPlayers) { this.minPlayers = Math.max(2, Math.min(6, minPlayers)); }
+    public void setMinPlayers(int minPlayers) { this.minPlayers = Math.max(2, Math.min(8, minPlayers)); }
 
     public int getMaxPlayers() { return maxPlayers; }
-    public void setMaxPlayers(int maxPlayers) { this.maxPlayers = Math.max(2, Math.min(6, maxPlayers)); }
+    public void setMaxPlayers(int maxPlayers) { this.maxPlayers = Math.max(2, Math.min(8, maxPlayers)); }
 
     public long getStartingTokens() { return startingTokens; }
     public void setStartingTokens(long startingTokens) { this.startingTokens = Math.max(100, Math.min(1_000_000, startingTokens)); }

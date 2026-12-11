@@ -27,7 +27,9 @@ public record RoomStateView(
         List<LedgerEntry> ledger,
         List<ActivityLogEntry> activityLog,
         List<Room.RoundSummary> roundHistory,
-        MyActionsView myActions
+        MyActionsView myActions,
+        int spectatorCount,
+        boolean spectator
 ) {
     public record PlayerView(
             String id,
@@ -43,6 +45,8 @@ public record RoomStateView(
             boolean seen,
             boolean packed,
             long currentBet,
+            int gamesPlayed,
+            int wins,
             List<Card> cards,
             HandEvaluation handEval
     ) {}

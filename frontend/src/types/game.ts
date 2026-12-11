@@ -44,6 +44,8 @@ export interface PlayerView {
   seen: boolean;
   packed: boolean;
   currentBet: number;
+  gamesPlayed: number;
+  wins: number;
   cards: Card[] | null;
   handEval: HandEvaluation | null;
 }
@@ -120,6 +122,8 @@ export interface RoomStateView {
   activityLog: ActivityLogEntry[];
   roundHistory: RoundSummary[];
   myActions: MyActionsView | null;
+  spectatorCount: number;
+  spectator: boolean;
 }
 
 export interface RoomCredentials {
@@ -128,4 +132,5 @@ export interface RoomCredentials {
   sessionToken: string;
   host: boolean;
   inviteToken: string | null;
+  spectator?: boolean;
 }

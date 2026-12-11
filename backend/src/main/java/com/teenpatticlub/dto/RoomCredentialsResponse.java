@@ -5,5 +5,10 @@ public record RoomCredentialsResponse(
         String playerId,
         String sessionToken,
         boolean host,
-        String inviteToken
-) {}
+        String inviteToken,
+        boolean spectator
+) {
+    public RoomCredentialsResponse(String roomCode, String playerId, String sessionToken, boolean host, String inviteToken) {
+        this(roomCode, playerId, sessionToken, host, inviteToken, false);
+    }
+}

@@ -113,17 +113,21 @@ export function LobbyPage() {
           </div>
           <p className="text-xs text-stone-400 mt-1">
             Pre-Game Lobby • {roomState.players.length}/{roomState.config.maxPlayers} Players • Boot {roomState.config.bootAmount} tokens
+            {roomState.spectatorCount > 0 && ` • ${roomState.spectatorCount} Spectator${roomState.spectatorCount > 1 ? 's' : ''}`}
+            {roomState.spectator && ' • Watching as Spectator'}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setBankOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-bold cursor-pointer"
-          >
-            <Coins className="w-4 h-4" />
-            Token Bank
-          </button>
+          {roomState.config.allowSelfTopUp && (
+            <button
+              onClick={() => setBankOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-400/15 border border-amber-400/40 text-amber-300 text-xs font-bold cursor-pointer"
+            >
+              <Coins className="w-4 h-4" />
+              Token Bank
+            </button>
+          )}
           <button
             onClick={() => setRulesOpen(true)}
             className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold cursor-pointer"
@@ -307,7 +311,7 @@ export function LobbyPage() {
                     />
                   </label>
                   <label className="flex items-center justify-between cursor-pointer">
-                    <span className="text-stone-300">Allow Self Top-Up</span>
+                    <span className="text-stone-300">Allow Extra Token Top-Up &amp; Grants</span>
                     <input
                       type="checkbox"
                       checked={roomState.config.allowSelfTopUp}
@@ -320,7 +324,11 @@ export function LobbyPage() {
             </div>
 
             <div className="pt-2 space-y-2.5">
-              {!isHost && (
+              {roomState.spectator ? (
+                <div className="w-full py-3 px-4 rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-200 text-xs font-semibold text-center">
+                  Spectator Mode — Waiting for host to deal...
+                </div>
+              ) : !isHost && (
                 <button
                   onClick={() => sendAction('TOGGLE_READY')}
                   className={`w-full py-3 rounded-xl font-bold text-sm cursor-pointer ${

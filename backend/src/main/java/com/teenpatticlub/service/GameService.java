@@ -55,15 +55,17 @@ public class GameService {
             room.setWinners(new ArrayList<>());
 
             List<Card> deck = Deck.createShuffledDeck();
-            int idx = 0;
+            List<Player> players = room.getPlayers();
+            Map<String, List<Card>> dealtHands = new HashMap<>();
 
-            for (Player p : room.getPlayers()) {
+            for (Player p : players) {
                 if (p.getTokens() >= boot) {
                     p.setInHand(true);
                     p.setPacked(false);
                     p.setSeen(false);
                     p.setCurrentBet(0);
-                    p.setCards(List.of(deck.get(idx++), deck.get(idx++), deck.get(idx++)));
+                    p.incrementGamesPlayed();
+                    dealtHands.put(p.getId(), new ArrayList<>(3));
                     walletService.deduct(room, p, boot, "BOOT", "Round #" + room.getRoundNumber() + " boot");
                 } else {
                     p.setInHand(false);
@@ -77,6 +79,25 @@ public class GameService {
             room.setPhase(GamePhase.PLAYING);
             int nextDealer = getNextActiveIndex(room, room.getDealerIndex());
             room.setDealerIndex(nextDealer);
+
+            // Deal round-robin (1 card per player per pass, 3 passes) starting after the dealer
+            int deckIdx = 0;
+            for (int cardPass = 0; cardPass < 3; cardPass++) {
+                for (int offset = 1; offset <= players.size(); offset++) {
+                    Player p = players.get((nextDealer + offset) % players.size());
+                    List<Card> hand = dealtHands.get(p.getId());
+                    if (hand != null) {
+                        hand.add(deck.get(deckIdx++));
+                    }
+                }
+            }
+            for (Player p : players) {
+                List<Card> hand = dealtHands.get(p.getId());
+                if (hand != null) {
+                    p.setCards(List.copyOf(hand));
+                }
+            }
+
             int firstTurn = getNextActiveIndex(room, nextDealer);
             room.setTurnIndex(firstTurn);
             resetTurnDeadline(room);
@@ -127,7 +148,7 @@ public class GameService {
         try {
             Player player = requireTurn(room, playerId);
             RoomStateView.BetCostsView costs = getBetCosts(room, player);
-            Long amount = isRaise ? costs.raiseAmount() : costs.callAmount();
+            Long amount = isRaise ? costs.raiseAmount() : Long.valueOf(costs.callAmount());
             if (amount == null) {
                 throw new IllegalStateException("Maximum chaal limit reached.");
             }
@@ -174,6 +195,7 @@ public class GameService {
 
             if (active.size() == 1) {
                 Player winner = active.get(0);
+                winner.incrementWins();
                 long pot = room.getPot();
                 walletService.creditWin(room, winner, pot, "Won pot by fold (Round #" + room.getRoundNumber() + ")");
                 List<WinnerInfo> winnerList = List.of(new WinnerInfo(winner.getId(), winner.getName(), pot, null));
@@ -226,12 +248,24 @@ public class GameService {
 
             int prevIdx = getPreviousActiveIndex(room, room.getTurnIndex());
             Player target = room.getPlayers().get(prevIdx);
-            room.setPendingSideShow(new SideShowRequest(player.getId(), player.getName(), target.getId(), target.getName()));
-            resetTurnDeadline(room);
 
-            String msg = player.getName() + " requested a Side Show with " + target.getName() + ".";
-            room.setLastActionText(msg);
-            room.addActivity("GAME", msg);
+            // Mandatory Side Show: immediately compare hands without asking target to accept/decline
+            HandEvaluation handReq = HandEvaluator.evaluate(player.getCards());
+            HandEvaluation handTgt = HandEvaluator.evaluate(target.getCards());
+            int cmp = HandEvaluator.compare(handReq, handTgt);
+
+            if (cmp > 0) {
+                target.setPacked(true);
+                String msg = "Side Show: " + player.getName() + " beat " + target.getName() + "! " + target.getName() + " packed.";
+                room.setLastActionText(msg);
+                room.addActivity("GAME", msg);
+            } else {
+                player.setPacked(true);
+                String msg = "Side Show: " + target.getName() + " beat " + player.getName() + "! " + player.getName() + " packed.";
+                room.setLastActionText(msg);
+                room.addActivity("GAME", msg);
+            }
+            advanceTurn(room);
         } finally {
             room.getLock().unlock();
         }
@@ -322,6 +356,7 @@ public class GameService {
             long bonus = remainder > 0 ? 1 : 0;
             if (remainder > 0) remainder--;
             long wonAmount = share + bonus;
+            entry.player().incrementWins();
             walletService.creditWin(room, entry.player(), wonAmount,
                     "Won showdown with " + entry.hand().label() + " (Round #" + room.getRoundNumber() + ")");
             winnerInfos.add(new WinnerInfo(entry.player().getId(), entry.player().getName(), wonAmount, entry.hand()));
@@ -364,7 +399,12 @@ public class GameService {
 
             RoomStateView.BetCostsView costs = getBetCosts(room, bot);
             if (bot.getTokens() < costs.callAmount()) {
-                walletService.topUpTokens(room, room.getHostId(), bot.getId(), room.getConfig().getStartingTokens());
+                if (room.getConfig().isAllowSelfTopUp()) {
+                    walletService.topUpTokens(room, room.getHostId(), bot.getId(), room.getConfig().getStartingTokens());
+                } else {
+                    pack(room, bot.getId(), false);
+                    return true;
+                }
             }
 
             if (!bot.isSeen() && RANDOM.nextInt(10) < 4 && room.getCurrentStake() <= room.getConfig().getBootAmount() * 4) {
@@ -412,6 +452,7 @@ public class GameService {
                     : null;
             Player viewer = room.findPlayer(viewerId).orElse(null);
 
+            boolean isSpectator = viewer == null && room.findSpectator(viewerId).isPresent();
             boolean isMyTurn = turnPlayer != null && turnPlayer.getId().equals(viewerId) && room.getPendingSideShow() == null;
             boolean canStart = isHost && room.getPhase() != GamePhase.PLAYING
                     && room.getPlayers().size() >= room.getConfig().getMinPlayers();
@@ -450,6 +491,8 @@ public class GameService {
                         p.isSeen(),
                         p.isPacked(),
                         p.getCurrentBet(),
+                        p.getGamesPlayed(),
+                        p.getWins(),
                         visibleCards,
                         eval
                 );
@@ -480,7 +523,9 @@ public class GameService {
                     room.getLedger().stream().limit(40).toList(),
                     room.getActivityLog().stream().limit(30).toList(),
                     List.copyOf(room.getRoundHistory()),
-                    myActions
+                    myActions,
+                    room.getSpectators().size(),
+                    isSpectator
             );
         } finally {
             room.getLock().unlock();

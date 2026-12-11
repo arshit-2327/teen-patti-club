@@ -24,6 +24,9 @@ public class WalletService {
     }
 
     public void topUpTokens(Room room, String requesterId, String targetPlayerId, long amount) {
+        if (!room.getConfig().isAllowSelfTopUp()) {
+            throw new IllegalStateException("Extra token top-up and grants are disabled for this table.");
+        }
         if (amount <= 0 || amount > 100_000) {
             throw new IllegalArgumentException("Top-up amount must be between 1 and 100,000 tokens");
         }

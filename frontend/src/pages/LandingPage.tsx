@@ -50,7 +50,8 @@ export function LandingPage() {
   const [startingTokens, setStartingTokens] = useState(1000);
   const [bootAmount, setBootAmount] = useState(10);
   const [maxChaal, setMaxChaal] = useState(1280);
-  const [maxPlayers, setMaxPlayers] = useState(6);
+  const [maxPlayers, setMaxPlayers] = useState(8);
+  const [allowSelfTopUp, setAllowSelfTopUp] = useState(false);
   const [privateRoom, setPrivateRoom] = useState(false);
 
   // Join form state
@@ -58,6 +59,7 @@ export function LandingPage() {
   const [joinAvatar, setJoinAvatar] = useState('♠');
   const [joinCode, setJoinCode] = useState('');
   const [inviteToken, setInviteToken] = useState('');
+  const [joinAsSpectator, setJoinAsSpectator] = useState(false);
 
   useEffect(() => {
     const inv = searchParams.get('invite');
@@ -88,7 +90,7 @@ export function LandingPage() {
           bootAmount,
           maxChaal,
           potLimit: maxChaal * 8,
-          allowSelfTopUp: true,
+          allowSelfTopUp,
           botsEnabled: true,
           privateRoom,
         }),
@@ -117,6 +119,7 @@ export function LandingPage() {
           avatar: joinAvatar,
           roomCode: inviteToken ? null : joinCode.trim().toUpperCase(),
           inviteToken: inviteToken || null,
+          spectator: joinAsSpectator,
         }),
       });
       const data = await res.json();
@@ -406,12 +409,22 @@ export function LandingPage() {
                 onChange={(e) => setMaxPlayers(Number(e.target.value))}
                 className="w-full rounded-xl bg-stone-950 border border-white/15 px-2.5 py-2 text-sm text-white"
               >
-                {[2, 3, 4, 5, 6].map((n) => (
+                {[2, 3, 4, 5, 6, 7, 8].map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}
               </select>
             </label>
           </div>
+
+          <label className="flex items-center gap-2.5 text-xs text-stone-300 cursor-pointer pt-1">
+            <input
+              type="checkbox"
+              checked={allowSelfTopUp}
+              onChange={(e) => setAllowSelfTopUp(e.target.checked)}
+              className="rounded accent-amber-400"
+            />
+            <span>Allow Extra Token Top-Up &amp; Grants</span>
+          </label>
 
           <label className="flex items-center gap-2.5 text-xs text-stone-300 cursor-pointer pt-1">
             <input
@@ -493,12 +506,22 @@ export function LandingPage() {
             </label>
           )}
 
+          <label className="flex items-center gap-2.5 text-xs text-stone-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={joinAsSpectator}
+              onChange={(e) => setJoinAsSpectator(e.target.checked)}
+              className="rounded accent-emerald-400"
+            />
+            <span>Join as Spectator (Watch live without taking a seat)</span>
+          </label>
+
           <button
             type="submit"
             disabled={submitting}
             className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-extrabold text-sm cursor-pointer disabled:opacity-50"
           >
-            {submitting ? 'Joining...' : 'Join Table'}
+            {submitting ? 'Joining...' : joinAsSpectator ? 'Watch Table' : 'Join Table'}
           </button>
         </form>
       </Modal>

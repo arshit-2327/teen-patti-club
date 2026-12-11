@@ -1,6 +1,5 @@
 package com.teenpatticlub.model;
 
-import com.teenpatticlub.engine.HandEvaluation;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -15,6 +14,8 @@ public class Room {
     private final RoomConfig config;
 
     private final List<Player> players = new CopyOnWriteArrayList<>();
+    private final List<Spectator> spectators = new CopyOnWriteArrayList<>();
+    private Instant lastActivityAt = Instant.now();
     private final Set<String> removedPlayerIds = Collections.synchronizedSet(new HashSet<>());
     private final Set<String> removedSessionTokens = Collections.synchronizedSet(new HashSet<>());
     private final Set<String> processedActionKeys = Collections.synchronizedSet(new HashSet<>());
@@ -34,6 +35,8 @@ public class Room {
     private SideShowRequest pendingSideShow;
     private String lastActionText = "Waiting for players to join the table...";
     private List<WinnerInfo> winners = new ArrayList<>();
+
+    public record Spectator(String id, String sessionToken, String name) {}
 
     public record RoundSummary(
             int roundNumber,
@@ -60,6 +63,9 @@ public class Room {
     public void setHostId(String hostId) { this.hostId = hostId; }
     public RoomConfig getConfig() { return config; }
     public List<Player> getPlayers() { return players; }
+    public List<Spectator> getSpectators() { return spectators; }
+    public Instant getLastActivityAt() { return lastActivityAt; }
+    public void touch() { this.lastActivityAt = Instant.now(); }
     public Set<String> getRemovedPlayerIds() { return removedPlayerIds; }
     public Set<String> getRemovedSessionTokens() { return removedSessionTokens; }
     public Set<String> getProcessedActionKeys() { return processedActionKeys; }
@@ -98,6 +104,15 @@ public class Room {
         return players.stream().filter(p -> token.equals(p.getSessionToken())).findFirst();
     }
 
+    public Optional<Spectator> findSpectator(String spectatorId) {
+        return spectators.stream().filter(s -> s.id().equals(spectatorId)).findFirst();
+    }
+
+    public Optional<Spectator> findSpectatorBySessionToken(String token) {
+        if (token == null || token.isBlank()) return Optional.empty();
+        return spectators.stream().filter(s -> token.equals(s.sessionToken())).findFirst();
+    }
+
     public List<Player> getActivePlayers() {
         return players.stream().filter(p -> p.isInHand() && !p.isPacked()).toList();
     }
@@ -110,6 +125,7 @@ public class Room {
     }
 
     public void addActivity(String category, String message) {
+        touch();
         activityLog.add(0, new ActivityLogEntry(
                 UUID.randomUUID().toString(),
                 Instant.now(),

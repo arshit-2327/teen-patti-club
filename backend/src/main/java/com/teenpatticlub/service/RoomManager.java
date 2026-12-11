@@ -10,6 +10,8 @@ import com.teenpatticlub.model.RoomConfig;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -17,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RoomManager {
     private static final String CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final List<String> BOT_NAMES = List.of(
-            "Priya (Bot)", "Kabir (Bot)", "Riya (Bot)", "Vikram (Bot)", "Meera (Bot)"
+            "Priya (Bot)", "Kabir (Bot)", "Riya (Bot)", "Vikram (Bot)", "Meera (Bot)", "Arjun (Bot)", "Neha (Bot)"
     );
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -71,6 +73,15 @@ public class RoomManager {
         Room room = resolveRoomForJoin(req);
         room.getLock().lock();
         try {
+            if (Boolean.TRUE.equals(req.spectator())) {
+                String cleanName = sanitize(req.playerName(), 20, "Spectator");
+                String specId = "spec-" + UUID.randomUUID().toString().substring(0, 8);
+                String sessionToken = generateSecureToken();
+                room.getSpectators().add(new Room.Spectator(specId, sessionToken, cleanName));
+                room.addActivity("ROOM", cleanName + " joined as a spectator.");
+                return new RoomCredentialsResponse(room.getCode(), specId, sessionToken, false, null, true);
+            }
+
             if (room.isLobbyLocked() && room.getPhase() == GamePhase.PLAYING) {
                 throw new IllegalStateException("Match is currently in progress. Please wait for the next round.");
             }
@@ -242,6 +253,13 @@ public class RoomManager {
     public void leaveRoom(Room room, String playerId) {
         room.getLock().lock();
         try {
+            Optional<Room.Spectator> specOpt = room.findSpectator(playerId);
+            if (specOpt.isPresent()) {
+                room.getSpectators().remove(specOpt.get());
+                room.addActivity("ROOM", specOpt.get().name() + " stopped spectating.");
+                return;
+            }
+
             Optional<Player> opt = room.findPlayer(playerId);
             if (opt.isEmpty()) return;
             Player p = opt.get();
@@ -264,6 +282,23 @@ public class RoomManager {
         } finally {
             room.getLock().unlock();
         }
+    }
+
+    public int expireAbandonedRooms(Duration maxIdle) {
+        Instant cutoff = Instant.now().minus(maxIdle);
+        int removed = 0;
+        for (Room room : List.copyOf(rooms.values())) {
+            boolean anyConnectedHuman = room.getPlayers().stream()
+                    .anyMatch(p -> !p.isBot() && p.isConnected());
+            if (!anyConnectedHuman && room.getSpectators().isEmpty()
+                    && room.getLastActivityAt().isBefore(cutoff)) {
+                if (rooms.remove(room.getCode(), room)) {
+                    inviteIndex.remove(room.getInviteToken());
+                    removed++;
+                }
+            }
+        }
+        return removed;
     }
 
     private String generateRoomCode() {

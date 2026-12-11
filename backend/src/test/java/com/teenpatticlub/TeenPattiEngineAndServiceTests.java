@@ -190,4 +190,124 @@ class TeenPattiEngineAndServiceTests {
         pool.shutdownNow();
         assertEquals(1, successes.get());
     }
+
+    @Test
+    void tokenGrantBannedWhenDisabled() {
+        WalletService wallet = new WalletService();
+        RoomManager rm = new RoomManager(wallet);
+
+        RoomCredentialsResponse host = rm.createRoom(new CreateRoomRequest(
+                "Host", "♠", "No Grant Room", 2, 8, 1000L, 10L, 640L, 10240L, false, true, false));
+        RoomCredentialsResponse p2 = rm.joinRoom(new JoinRoomRequest("P2", "♥", host.roomCode(), null));
+        Room room = rm.getRoomOrThrow(host.roomCode());
+
+        // Neither self top-up nor host grant is allowed when allowSelfTopUp is false
+        assertThrows(IllegalStateException.class, () ->
+                wallet.topUpTokens(room, p2.playerId(), p2.playerId(), 500L));
+        assertThrows(IllegalStateException.class, () ->
+                wallet.topUpTokens(room, host.playerId(), p2.playerId(), 500L));
+        assertThrows(IllegalStateException.class, () ->
+                wallet.topUpTokens(room, host.playerId(), host.playerId(), 500L));
+        assertEquals(1000L, room.findPlayer(p2.playerId()).orElseThrow().getTokens());
+    }
+
+    @Test
+    void mandatorySideShowResolvesImmediatelyWithoutAcceptDecline() {
+        WalletService wallet = new WalletService();
+        RoomManager rm = new RoomManager(wallet);
+        GameService gs = new GameService(wallet);
+
+        RoomCredentialsResponse p1 = rm.createRoom(new CreateRoomRequest(
+                "Aarav", "♠", "SideShow", 2, 8, 1000L, 10L, 640L, 10240L, true, true, false));
+        RoomCredentialsResponse p2 = rm.joinRoom(new JoinRoomRequest("Diya", "♥", p1.roomCode(), null));
+        RoomCredentialsResponse p3 = rm.joinRoom(new JoinRoomRequest("Kabir", "♣", p1.roomCode(), null));
+
+        Room room = rm.getRoomOrThrow(p1.roomCode());
+        gs.startHand(room, p1.playerId());
+
+        // p2 is first turn (after dealer p1); p2 sees and bets
+        gs.seeCards(room, p2.playerId());
+        gs.bet(room, p2.playerId(), false);
+
+        // p3's turn: p3 sees and requests Side Show against p2 (previous seen player)
+        gs.seeCards(room, p3.playerId());
+        assertTrue(gs.canRequestSideShow(room, p3.playerId()));
+        gs.requestSideShow(room, p3.playerId());
+
+        // Mandatory side show: no pendingSideShow, one of p2/p3 is immediately packed, turn advances to p1
+        assertNull(room.getPendingSideShow());
+        assertEquals(2, room.getActivePlayers().size());
+        assertEquals(p1.playerId(), room.getPlayers().get(room.getTurnIndex()).getId());
+    }
+
+    @Test
+    void supportsUpToEightPlayersAndDealsUniqueCards() {
+        WalletService wallet = new WalletService();
+        RoomManager rm = new RoomManager(wallet);
+        GameService gs = new GameService(wallet);
+
+        RoomCredentialsResponse host = rm.createRoom(new CreateRoomRequest(
+                "Host", "♠", "8-Seat Table", 2, 8, 1000L, 10L, 640L, 10240L, false, true, false));
+        for (int i = 2; i <= 8; i++) {
+            rm.joinRoom(new JoinRoomRequest("Player" + i, "♥", host.roomCode(), null));
+        }
+
+        // 9th player is rejected
+        assertThrows(IllegalStateException.class, () ->
+                rm.joinRoom(new JoinRoomRequest("Player9", "♣", host.roomCode(), null)));
+
+        Room room = rm.getRoomOrThrow(host.roomCode());
+        assertEquals(8, room.getPlayers().size());
+
+        gs.startHand(room, host.playerId());
+        assertEquals(GamePhase.PLAYING, room.getPhase());
+
+        long uniqueDealtCards = room.getPlayers().stream()
+                .flatMap(p -> p.getCards().stream())
+                .distinct()
+                .count();
+        assertEquals(24, uniqueDealtCards);
+    }
+
+    @Test
+    void spectatorModeStatsAndRoomExpiryWork() {
+        WalletService wallet = new WalletService();
+        RoomManager rm = new RoomManager(wallet);
+        GameService gs = new GameService(wallet);
+
+        RoomCredentialsResponse host = rm.createRoom(new CreateRoomRequest(
+                "Host", "♠", "Spec & Stats", 2, 8, 1000L, 10L, 640L, 10240L, false, true, false));
+        RoomCredentialsResponse p2 = rm.joinRoom(new JoinRoomRequest("Player2", "♥", host.roomCode(), null));
+        RoomCredentialsResponse spec = rm.joinRoom(new JoinRoomRequest("Watcher", "👁", host.roomCode(), null, true));
+
+        assertTrue(spec.spectator());
+        Room room = rm.getRoomOrThrow(host.roomCode());
+        assertEquals(2, room.getPlayers().size());
+        assertEquals(1, room.getSpectators().size());
+
+        gs.startHand(room, host.playerId());
+        RoomStateView specView = gs.buildStateFor(room, spec.playerId());
+        assertTrue(specView.spectator());
+        assertNull(specView.myActions());
+        assertEquals(1, specView.spectatorCount());
+        // Spectators cannot see hidden cards during active hand
+        assertNull(specView.players().get(0).cards());
+
+        // Pack p2 -> host wins; check gamesPlayed and wins stats
+        gs.pack(room, p2.playerId(), false);
+        RoomStateView afterWin = gs.buildStateFor(room, host.playerId());
+        var hostView = afterWin.players().stream().filter(p -> p.id().equals(host.playerId())).findFirst().orElseThrow();
+        var p2View = afterWin.players().stream().filter(p -> p.id().equals(p2.playerId())).findFirst().orElseThrow();
+        assertEquals(1, hostView.gamesPlayed());
+        assertEquals(1, hostView.wins());
+        assertEquals(1, p2View.gamesPlayed());
+        assertEquals(0, p2View.wins());
+
+        // Room expiry clears abandoned rooms
+        room.getPlayers().forEach(p -> p.setConnected(false));
+        room.getSpectators().clear();
+        assertEquals(0, rm.expireAbandonedRooms(java.time.Duration.ofMinutes(30)));
+        assertEquals(1, rm.expireAbandonedRooms(java.time.Duration.ZERO));
+        assertTrue(rm.findRoom(host.roomCode()).isEmpty());
+    }
 }

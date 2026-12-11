@@ -47,10 +47,12 @@ public class RoomController {
             @RequestHeader("X-Session-Token") String sessionToken
     ) {
         Room room = roomManager.getRoomOrThrow(code);
-        var player = room.findPlayerBySessionToken(sessionToken)
-                .orElseThrow(() -> new SecurityException("Invalid session token"));
-        if (!player.getId().equals(playerId)) {
-            throw new SecurityException("Player ID mismatch");
+        var player = room.findPlayerBySessionToken(sessionToken);
+        var spec = room.findSpectatorBySessionToken(sessionToken);
+        boolean validPlayer = player.isPresent() && player.get().getId().equals(playerId);
+        boolean validSpec = spec.isPresent() && spec.get().id().equals(playerId);
+        if (!validPlayer && !validSpec) {
+            throw new SecurityException("Invalid session token or player ID mismatch");
         }
         return gameService.buildStateFor(room, playerId);
     }

@@ -91,69 +91,75 @@ export function TokenBankModal({
         Add virtual tokens for friendly play. All top-ups and host grants are validated on the server and logged in the ledger.
       </p>
 
-      {(state.config.allowSelfTopUp || isHost) && (
-        <div className="mb-6">
-          <h3 className="text-xs uppercase tracking-wider text-stone-400 font-semibold mb-2.5">
-            Quick Self Top-Up
-          </h3>
-          <div className="grid grid-cols-3 gap-2.5">
-            {[500, 1000, 2500].map((amt) => (
-              <button
-                key={amt}
-                onClick={() => {
-                  sendAction('TOP_UP', { amount: amt });
+      {!state.config.allowSelfTopUp ? (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
+          Extra token top-ups and host grants are disabled for this table.
+        </div>
+      ) : (
+        <>
+          <div className="mb-6">
+            <h3 className="text-xs uppercase tracking-wider text-stone-400 font-semibold mb-2.5">
+              Quick Self Top-Up
+            </h3>
+            <div className="grid grid-cols-3 gap-2.5">
+              {[500, 1000, 2500].map((amt) => (
+                <button
+                  key={amt}
+                  onClick={() => {
+                    sendAction('TOP_UP', { amount: amt });
+                    onClose();
+                  }}
+                  className="py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-sm transition cursor-pointer"
+                >
+                  +{amt.toLocaleString()}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {isHost && (
+            <div className="pt-4 border-t border-white/10">
+              <h3 className="text-xs uppercase tracking-wider text-stone-400 font-semibold mb-2.5">
+                Host: Grant Tokens to Any Player
+              </h3>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  sendAction('TOP_UP', { targetPlayerId: targetId, amount: grantAmount });
                   onClose();
                 }}
-                className="py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-stone-950 font-bold text-sm transition cursor-pointer"
+                className="flex flex-wrap gap-2.5"
               >
-                +{amt.toLocaleString()}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {isHost && (
-        <div className="pt-4 border-t border-white/10">
-          <h3 className="text-xs uppercase tracking-wider text-stone-400 font-semibold mb-2.5">
-            Host: Grant Tokens to Any Player
-          </h3>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendAction('TOP_UP', { targetPlayerId: targetId, amount: grantAmount });
-              onClose();
-            }}
-            className="flex flex-wrap gap-2.5"
-          >
-            <select
-              value={targetId}
-              onChange={(e) => setTargetId(e.target.value)}
-              className="flex-1 min-w-[160px] rounded-xl bg-stone-950 border border-white/15 px-3 py-2 text-sm text-white"
-            >
-              {state.players.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.tokens.toLocaleString()} tokens)
-                </option>
-              ))}
-            </select>
-            <input
-              type="number"
-              min={50}
-              max={100000}
-              step={50}
-              value={grantAmount}
-              onChange={(e) => setGrantAmount(Number(e.target.value))}
-              className="w-28 rounded-xl bg-stone-950 border border-white/15 px-3 py-2 text-sm text-white"
-            />
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-sm transition cursor-pointer"
-            >
-              Grant
-            </button>
-          </form>
-        </div>
+                <select
+                  value={targetId}
+                  onChange={(e) => setTargetId(e.target.value)}
+                  className="flex-1 min-w-[160px] rounded-xl bg-stone-950 border border-white/15 px-3 py-2 text-sm text-white"
+                >
+                  {state.players.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.tokens.toLocaleString()} tokens)
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min={50}
+                  max={100000}
+                  step={50}
+                  value={grantAmount}
+                  onChange={(e) => setGrantAmount(Number(e.target.value))}
+                  className="w-28 rounded-xl bg-stone-950 border border-white/15 px-3 py-2 text-sm text-white"
+                />
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-stone-950 font-bold text-sm transition cursor-pointer"
+                >
+                  Grant
+                </button>
+              </form>
+            </div>
+          )}
+        </>
       )}
     </Modal>
   );
@@ -181,11 +187,10 @@ export function LedgerModal({
           <button
             key={t.id}
             onClick={() => setTab(t.id as typeof tab)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-              tab === t.id
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${tab === t.id
                 ? 'bg-amber-400 text-stone-950'
                 : 'bg-white/5 text-stone-300 hover:bg-white/10'
-            }`}
+              }`}
           >
             {t.label}
           </button>
@@ -198,6 +203,8 @@ export function LedgerModal({
             <thead>
               <tr className="text-stone-400 border-b border-white/10">
                 <th className="py-2 pr-3">Player</th>
+                <th className="py-2 px-2 text-center">Games</th>
+                <th className="py-2 px-2 text-center">Wins</th>
                 <th className="py-2 px-3">Buy-In</th>
                 <th className="py-2 px-3">Current</th>
                 <th className="py-2 pl-3 text-right">Net P/L</th>
@@ -209,12 +216,13 @@ export function LedgerModal({
                   <td className="py-2.5 pr-3 font-medium">
                     {p.avatar} {p.name}
                   </td>
+                  <td className="py-2.5 px-2 text-center text-stone-300">{p.gamesPlayed}</td>
+                  <td className="py-2.5 px-2 text-center text-emerald-300 font-semibold">{p.wins}</td>
                   <td className="py-2.5 px-3 text-stone-400">{p.totalBuyIn.toLocaleString()}</td>
                   <td className="py-2.5 px-3 text-amber-300 font-semibold">{p.tokens.toLocaleString()}</td>
                   <td
-                    className={`py-2.5 pl-3 text-right font-bold ${
-                      p.netTokens > 0 ? 'text-emerald-400' : p.netTokens < 0 ? 'text-rose-400' : 'text-stone-400'
-                    }`}
+                    className={`py-2.5 pl-3 text-right font-bold ${p.netTokens > 0 ? 'text-emerald-400' : p.netTokens < 0 ? 'text-rose-400' : 'text-stone-400'
+                      }`}
                   >
                     {p.netTokens > 0 ? `+${p.netTokens.toLocaleString()}` : p.netTokens.toLocaleString()}
                   </td>
@@ -293,7 +301,7 @@ export function RulesModal({ open, onClose }: { open: boolean; onClose: () => vo
           <ul className="list-disc pl-5 space-y-1.5">
             <li><strong className="text-white">Blind:</strong> Bet without seeing your cards (1x current stake, or 2x to raise).</li>
             <li><strong className="text-white">Seen (Chaal):</strong> After clicking <em>See Cards</em>, bet 2x current stake (or 4x to raise).</li>
-            <li><strong className="text-white">Side Show:</strong> When 3+ players are active and both you &amp; the previous player are Seen, compare privately; lower hand packs.</li>
+            <li><strong className="text-white">Side Show:</strong> When 3+ players are active and both you &amp; the previous player are Seen, compare privately (mandatory — no decline option); lower hand packs.</li>
             <li><strong className="text-white">Show:</strong> When 2 active players remain, pay the current bet to reveal both hands.</li>
           </ul>
         </div>
@@ -382,9 +390,8 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
           </div>
           <button
             onClick={toggleMute}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-              !muted ? 'bg-emerald-500 text-stone-950' : 'bg-stone-700 text-stone-200'
-            }`}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${!muted ? 'bg-emerald-500 text-stone-950' : 'bg-stone-700 text-stone-200'
+              }`}
           >
             {muted ? 'Muted' : 'Enabled'}
           </button>
@@ -400,9 +407,8 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
           </div>
           <button
             onClick={toggleAnimations}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-              animationsEnabled ? 'bg-emerald-500 text-stone-950' : 'bg-stone-700 text-stone-200'
-            }`}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${animationsEnabled ? 'bg-emerald-500 text-stone-950' : 'bg-stone-700 text-stone-200'
+              }`}
           >
             {animationsEnabled ? 'Enabled' : 'Reduced'}
           </button>

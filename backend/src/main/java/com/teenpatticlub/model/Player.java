@@ -20,6 +20,8 @@ public class Player {
     private boolean packed = false;
     private boolean seen = false;
     private long currentBet = 0;
+    private int gamesPlayed = 0;
+    private int wins = 0;
     private List<Card> cards = new ArrayList<>();
 
     public Player(String id, String sessionToken, String name, String avatar, long startingTokens, boolean bot) {
@@ -60,6 +62,10 @@ public class Player {
     public void setSeen(boolean seen) { this.seen = seen; }
     public long getCurrentBet() { return currentBet; }
     public void setCurrentBet(long currentBet) { this.currentBet = currentBet; }
+    public int getGamesPlayed() { return gamesPlayed; }
+    public void incrementGamesPlayed() { this.gamesPlayed++; }
+    public int getWins() { return wins; }
+    public void incrementWins() { this.wins++; }
     public List<Card> getCards() { return cards; }
     public void setCards(List<Card> cards) { this.cards = cards; }
 }

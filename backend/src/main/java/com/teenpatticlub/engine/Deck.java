@@ -17,10 +17,20 @@ public final class Deck {
                 deck.add(new Card(rank, suit));
             }
         }
+        // Multi-pass Fisher-Yates shuffle + random cut with SecureRandom for unbiased distribution
+        for (int pass = 0; pass < 3; pass++) {
+            fisherYatesShuffle(deck);
+        }
+        int cutIndex = 1 + SECURE_RANDOM.nextInt(deck.size() - 1);
+        Collections.rotate(deck, cutIndex);
+        fisherYatesShuffle(deck);
+        return deck;
+    }
+
+    private static void fisherYatesShuffle(List<Card> deck) {
         for (int i = deck.size() - 1; i > 0; i--) {
             int j = SECURE_RANDOM.nextInt(i + 1);
             Collections.swap(deck, i, j);
         }
-        return deck;
     }
 }

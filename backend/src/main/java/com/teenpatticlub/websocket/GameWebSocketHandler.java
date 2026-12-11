@@ -21,6 +21,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.*;
@@ -29,7 +30,7 @@ import java.util.concurrent.*;
 public class GameWebSocketHandler extends TextWebSocketHandler {
     private static final Logger log = LoggerFactory.getLogger(GameWebSocketHandler.class);
 
-    private record SessionMeta(String roomCode, String playerId, String sessionToken) {}
+    private record SessionMeta(String roomCode, String playerId, String sessionToken, boolean spectator) {}
 
     private final Map<String, SessionMeta> sessionMetas = new ConcurrentHashMap<>();
     private final Map<String, WebSocketSession> playerSessions = new ConcurrentHashMap<>();
@@ -52,6 +53,7 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         this.objectMapper = objectMapper;
 
         scheduler.scheduleAtFixedRate(this::checkTurnTimeouts, 2, 2, TimeUnit.SECONDS);
+        scheduler.scheduleAtFixedRate(this::cleanupExpiredRooms, 60, 60, TimeUnit.SECONDS);
     }
 
     @PreDestroy
@@ -84,12 +86,18 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         }
 
         var playerOpt = room.findPlayerBySessionToken(token);
-        if (playerOpt.isEmpty() || !playerOpt.get().getId().equals(playerId)) {
+        var specOpt = room.findSpectatorBySessionToken(token);
+        boolean isSpectator = false;
+        if (playerOpt.isPresent() && playerOpt.get().getId().equals(playerId)) {
+            // Player authenticated
+        } else if (specOpt.isPresent() && specOpt.get().id().equals(playerId)) {
+            isSpectator = true;
+        } else {
             sendErrorAndClose(session, "Invalid session credentials.");
             return;
         }
 
-        // Prevent multiple active sessions from controlling the same player
+        // Prevent multiple active sessions from controlling the same player/spectator
         WebSocketSession existing = playerSessions.put(playerId, session);
         if (existing != null && existing.isOpen() && !existing.getId().equals(session.getId())) {
             sessionMetas.remove(existing.getId());
@@ -98,13 +106,16 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             } catch (IOException ignored) {}
         }
 
-        sessionMetas.put(session.getId(), new SessionMeta(room.getCode(), playerId, token));
-        Player player = playerOpt.get();
-        boolean wasDisconnected = !player.isConnected();
-        player.setConnected(true);
-        if (wasDisconnected) {
-            room.addActivity("ROOM", player.getName() + " reconnected.");
+        sessionMetas.put(session.getId(), new SessionMeta(room.getCode(), playerId, token, isSpectator));
+        if (!isSpectator) {
+            Player player = playerOpt.get();
+            boolean wasDisconnected = !player.isConnected();
+            player.setConnected(true);
+            if (wasDisconnected) {
+                room.addActivity("ROOM", player.getName() + " reconnected.");
+            }
         }
+        room.touch();
 
         broadcastRoom(room);
     }
@@ -123,6 +134,10 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
             }
 
             Room room = roomManager.getRoomOrThrow(meta.roomCode());
+            room.touch();
+            if (meta.spectator() && !"LEAVE_ROOM".equals(type)) {
+                throw new SecurityException("Spectators cannot perform game actions.");
+            }
             String actionId = node.path("actionId").asText("");
             if (!actionId.isEmpty() && !gameService.markActionProcessed(room, actionId)) {
                 return; // Duplicate action ignored idempotently
@@ -192,10 +207,17 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
         playerSessions.remove(meta.playerId(), session);
 
         roomManager.findRoom(meta.roomCode()).ifPresent(room -> {
-            room.findPlayer(meta.playerId()).ifPresent(player -> {
-                player.setConnected(false);
-                room.addActivity("ROOM", player.getName() + " disconnected (waiting for reconnect).");
-            });
+            if (meta.spectator()) {
+                room.findSpectator(meta.playerId()).ifPresent(spec -> {
+                    room.getSpectators().remove(spec);
+                    room.addActivity("ROOM", spec.name() + " stopped spectating.");
+                });
+            } else {
+                room.findPlayer(meta.playerId()).ifPresent(player -> {
+                    player.setConnected(false);
+                    room.addActivity("ROOM", player.getName() + " disconnected (waiting for reconnect).");
+                });
+            }
             broadcastRoom(room);
         });
     }
@@ -208,6 +230,24 @@ public class GameWebSocketHandler extends TextWebSocketHandler {
                 RoomStateView view = gameService.buildStateFor(room, p.getId());
                 sendJson(ws, Map.of("type", "STATE", "state", view));
             }
+        }
+        for (Room.Spectator spec : room.getSpectators()) {
+            WebSocketSession ws = playerSessions.get(spec.id());
+            if (ws != null && ws.isOpen()) {
+                RoomStateView view = gameService.buildStateFor(room, spec.id());
+                sendJson(ws, Map.of("type", "STATE", "state", view));
+            }
+        }
+    }
+
+    private void cleanupExpiredRooms() {
+        try {
+            int expired = roomManager.expireAbandonedRooms(Duration.ofMinutes(30));
+            if (expired > 0) {
+                log.info("Expired {} abandoned room(s).", expired);
+            }
+        } catch (Exception e) {
+            log.warn("Error expiring abandoned rooms", e);
         }
     }
 
