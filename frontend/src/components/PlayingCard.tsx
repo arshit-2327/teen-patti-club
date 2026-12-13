@@ -15,7 +15,7 @@ export function formatRank(rank: number): string {
 interface PlayingCardProps {
   card: Card | null;
   index?: number;
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'xs' | 'sm' | 'md' | 'lg';
   highlighted?: boolean;
   dealDelay?: number;
 }
@@ -30,13 +30,14 @@ export function PlayingCard({
   const animationsEnabled = useGameStore((s) => s.animationsEnabled);
 
   const sizeClasses = {
-    sm: 'w-10 h-14 text-xs rounded-md',
-    md: 'w-14 h-20 text-sm rounded-lg',
-    lg: 'w-20 h-28 text-lg rounded-xl',
+    xs: 'w-7 h-10 text-[9px] rounded-[4px]',
+    sm: 'w-10 h-14 text-[11px] rounded-md',
+    md: 'w-12 h-[68px] sm:w-14 sm:h-20 text-xs sm:text-sm rounded-lg',
+    lg: 'w-16 h-[92px] sm:w-20 sm:h-28 text-base sm:text-lg rounded-xl',
   }[size];
 
   const isRed = card?.suit === 'H' || card?.suit === 'D';
-  const tilt = index === 0 ? -4 : index === 2 ? 4 : 0;
+  const tilt = index === 0 ? -5 : index === 2 ? 5 : 0;
 
   return (
     <motion.div
@@ -58,31 +59,28 @@ export function PlayingCard({
         transition={{ duration: animationsEnabled ? 0.45 : 0, delay: animationsEnabled ? index * 0.09 : 0 }}
         className="preserve-3d relative w-full h-full"
       >
-        {/* CARD FRONT (luxury matte charcoal + gold / red) */}
+        {/* CARD FRONT (crisp ivory white + bold crimson / obsidian) */}
         <div
-          className={`backface-hidden absolute inset-0 flex flex-col justify-between p-1.5 border shadow-lg ${sizeClasses} ${
-            highlighted
-              ? 'border-amber-400 ring-2 ring-amber-400/50 bg-gradient-to-br from-[#1f2421] to-[#0f1311]'
-              : 'border-amber-500/40 bg-gradient-to-br from-[#1a1f1c] to-[#0d100f]'
-          }`}
+          className={`backface-hidden absolute inset-0 flex flex-col justify-between p-1 sm:p-1.5 border shadow-[0_6px_14px_rgba(0,0,0,0.45)] ${sizeClasses} ${highlighted
+              ? 'border-amber-400 ring-2 ring-amber-400/70 bg-gradient-to-br from-[#fffef9] to-[#f7f0dc]'
+              : 'border-stone-300 bg-gradient-to-br from-[#ffffff] to-[#f2eee4]'
+            }`}
         >
           {card && (
             <>
-              <div className={`font-bold leading-none ${isRed ? 'text-rose-400' : 'text-amber-300'}`}>
+              <div className={`font-extrabold leading-none tracking-tight ${isRed ? 'text-rose-600' : 'text-stone-900'}`}>
                 <div>{formatRank(card.rank)}</div>
-                <div className="text-[0.8em]">{SUIT_SYMBOLS[card.suit]}</div>
+                <div className="text-[0.82em]">{SUIT_SYMBOLS[card.suit]}</div>
               </div>
               <div
-                className={`self-center text-[1.45em] leading-none drop-shadow ${
-                  isRed ? 'text-rose-400' : 'text-amber-300'
-                }`}
+                className={`self-center text-[1.45em] leading-none ${isRed ? 'text-rose-600' : 'text-stone-900'
+                  }`}
               >
                 {SUIT_SYMBOLS[card.suit]}
               </div>
               <div
-                className={`self-end rotate-180 font-bold leading-none ${
-                  isRed ? 'text-rose-400' : 'text-amber-300'
-                }`}
+                className={`self-end rotate-180 font-extrabold leading-none ${isRed ? 'text-rose-600' : 'text-stone-900'
+                  }`}
               >
                 <div>{formatRank(card.rank)}</div>
               </div>
@@ -90,12 +88,12 @@ export function PlayingCard({
           )}
         </div>
 
-        {/* CARD BACK */}
+        {/* CARD BACK (royal crimson & gold lattice) */}
         <div
-          className={`backface-hidden rotate-y-180 absolute inset-0 border border-amber-400/50 bg-[#0b2a1e] shadow-lg flex items-center justify-center ${sizeClasses}`}
+          className={`backface-hidden rotate-y-180 absolute inset-0 border-2 border-white/90 bg-white shadow-[0_4px_10px_rgba(0,0,0,0.5)] flex items-center justify-center p-[2px] ${sizeClasses}`}
         >
-          <div className="w-[82%] h-[84%] rounded border border-amber-400/40 bg-[radial-gradient(circle,#14533b_0%,#071f16_100%)] flex items-center justify-center">
-            <span className="text-amber-400/80 text-xs font-serif">♠</span>
+          <div className="w-full h-full rounded-[3px] border border-amber-300/60 card-back-pattern flex items-center justify-center">
+            <span className="text-amber-300/90 text-[0.8em] font-display drop-shadow">♠</span>
           </div>
         </div>
       </motion.div>

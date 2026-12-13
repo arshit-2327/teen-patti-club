@@ -137,18 +137,18 @@ export function LandingPage() {
   return (
     <div className="min-h-dvh flex flex-col relative overflow-x-hidden">
       {/* Subtle ambient particles */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[780px] h-[420px] rounded-full bg-emerald-500/10 blur-[120px]" />
-        <div className="absolute bottom-0 right-0 w-[420px] h-[420px] rounded-full bg-amber-400/5 blur-[120px]" />
+      <div className="pointer-events-none fixed inset-0 overflow-hidden casino-backdrop">
+        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[780px] h-[420px] rounded-full bg-purple-600/15 blur-[120px]" />
+        <div className="absolute bottom-0 right-0 w-[420px] h-[420px] rounded-full bg-amber-400/10 blur-[120px]" />
       </div>
 
       {/* Top Nav */}
-      <header className="relative z-10 max-w-7xl w-full mx-auto px-6 py-5 flex items-center justify-between">
+      <header className="relative z-10 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-stone-950 font-black flex items-center justify-center shadow-lg shadow-amber-500/20">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-stone-950 font-black flex items-center justify-center shadow-lg shadow-amber-500/25">
             ♠
           </div>
-          <span className="font-black tracking-wider text-lg text-white">
+          <span className="font-display font-black tracking-wider text-base sm:text-lg text-white">
             3 PATTI <span className="text-amber-400">CLUB</span>
           </span>
         </div>
@@ -189,7 +189,7 @@ export function LandingPage() {
               FRIENDLY MULTIPLAYER • VIRTUAL TOKENS ONLY
             </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.08] mb-5">
+            <h1 className="font-display text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.1] mb-5">
               Your Table. <br />
               Your Friends. <br />
               <span className="bg-gradient-to-r from-amber-200 via-amber-400 to-yellow-300 bg-clip-text text-transparent">
@@ -232,10 +232,11 @@ export function LandingPage() {
             transition={{ duration: 0.65, delay: 0.1 }}
             className="relative flex items-center justify-center py-10"
           >
-            <div className="relative w-full max-w-md aspect-[4/3] rounded-[36px] felt-surface border-4 border-[#3a2618] flex flex-col items-center justify-center p-8">
-              <div className="text-xs uppercase tracking-[0.25em] text-amber-300/80 font-semibold mb-4">
-                PURE SEQUENCE • A♠ K♠ Q♠
-              </div>
+            <div className="relative w-full max-w-md aspect-[4/3] rounded-[999px] casino-rail p-3.5 flex items-center justify-center">
+              <div className="w-full h-full rounded-[999px] felt-surface flex flex-col items-center justify-center p-6">
+                <div className="font-display text-[11px] uppercase tracking-[0.25em] text-amber-300/90 font-bold mb-3">
+                  PURE SEQUENCE • A♠ K♠ Q♠
+                </div>
 
               <motion.div
                 animate={{ y: [0, -8, 0] }}
@@ -250,6 +251,7 @@ export function LandingPage() {
               <div className="mt-5 px-4 py-1.5 rounded-full bg-black/45 border border-amber-400/30 text-amber-300 text-xs font-bold">
                 1,000 Virtual Tokens • Ready to Deal
               </div>
+              </div>
             </div>
           </motion.div>
         </section>
@@ -257,7 +259,7 @@ export function LandingPage() {
         {/* FEATURES SECTION */}
         <section className="max-w-7xl mx-auto px-6 py-16 border-t border-white/10">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-black text-white mb-3">Built for Friendly Card Nights</h2>
+            <h2 className="font-display text-2xl sm:text-3xl font-black text-white mb-3">Built for Friendly Card Nights</h2>
             <p className="text-stone-400 max-w-2xl mx-auto">
               Every detail—from server-authoritative card shuffling to host-controlled private tables—is crafted for fair, effortless play.
             </p>
@@ -271,7 +273,7 @@ export function LandingPage() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.05 }}
-                className="rounded-2xl border border-white/10 bg-[#0d1915]/90 p-5 hover:border-amber-400/40 transition"
+                className="rounded-2xl border border-amber-400/15 bg-[#150b24]/85 backdrop-blur-sm p-5 hover:border-amber-400/45 transition"
               >
                 <div className="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/30 text-amber-300 flex items-center justify-center mb-4">
                   <f.icon className="w-5 h-5" />

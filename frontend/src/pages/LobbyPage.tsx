@@ -97,12 +97,12 @@ export function LobbyPage() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col max-w-6xl mx-auto px-4 sm:px-6 py-6">
+    <div className="min-h-dvh casino-backdrop flex flex-col max-w-6xl mx-auto px-4 sm:px-6 py-5">
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-white/10">
+      <header className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-amber-400/20">
         <div>
           <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-black text-white">{roomState.name}</h1>
+            <h1 className="font-display text-xl sm:text-2xl font-black text-amber-300 tracking-wide">{roomState.name}</h1>
             <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-400/15 border border-amber-400/40 text-amber-300">
               {roomState.code}
             </span>
@@ -183,7 +183,7 @@ export function LobbyPage() {
             </div>
           )}
 
-          <div className="rounded-2xl border border-white/10 bg-[#0c1713] p-5">
+          <div className="rounded-2xl border border-amber-400/20 bg-[#150b24]/85 backdrop-blur-sm p-5">
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold text-white">Seated Players ({roomState.players.length}/{roomState.config.maxPlayers})</h2>
               {isHost && roomState.config.botsEnabled && roomState.players.length < roomState.config.maxPlayers && (
@@ -266,7 +266,7 @@ export function LobbyPage() {
 
         {/* Room Settings & Actions */}
         <aside className="space-y-4">
-          <div className="rounded-2xl border border-white/10 bg-[#0c1713] p-5 space-y-4">
+          <div className="rounded-2xl border border-amber-400/20 bg-[#150b24]/85 backdrop-blur-sm p-5 space-y-4">
             <h2 className="font-bold text-white">Table Settings</h2>
             <div className="space-y-3 text-xs">
               <div className="flex justify-between text-stone-300">
@@ -355,7 +355,7 @@ export function LobbyPage() {
           </div>
 
           {/* Activity Feed */}
-          <div className="rounded-2xl border border-white/10 bg-[#0c1713] p-4">
+          <div className="rounded-2xl border border-amber-400/20 bg-[#150b24]/85 backdrop-blur-sm p-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-stone-400 mb-2.5">
               Room Activity
             </h3>

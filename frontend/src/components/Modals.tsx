@@ -38,10 +38,10 @@ export function Modal({ open, onClose, title, icon, children, preventClose = fal
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 14 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl max-h-[85dvh] flex flex-col rounded-2xl border border-amber-400/30 bg-[#0d1915] shadow-2xl overflow-hidden"
+            className="w-full max-w-xl max-h-[88dvh] flex flex-col rounded-2xl border border-amber-400/35 bg-[#150b24] shadow-2xl overflow-hidden"
           >
-            <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-[#09120f]">
-              <div className="flex items-center gap-2.5 text-amber-300 font-bold text-lg">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-amber-400/15 bg-[#10071c]">
+              <div className="flex items-center gap-2.5 text-amber-300 font-display font-bold text-base sm:text-lg">
                 {icon}
                 <h2>{title}</h2>
               </div>
